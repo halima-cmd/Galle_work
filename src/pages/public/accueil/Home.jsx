@@ -1,6 +1,4 @@
-import React from 'react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import Partenaires from './Partenaires'
 import heroImage from '../../../assets/images/hero.png'
 import Formations from './formations/Formations'
@@ -83,7 +81,7 @@ const formateurs = [
   },
 
   {
-    id: 3,
+    id: 4,
     title: "Ibrahim Diop",
     excerpt: "Expert en analyse vidéo Analyste vidéo de l'équipe nationale du Burkina Faso.",
     image: diop
@@ -93,9 +91,7 @@ const formateurs = [
 
 export default function Home() {
 
-    const [currentSlide, setCurrentSlide] = useState(0);
     const [email, setEmail] = useState('')
-    const [menuOpen, setMenuOpen] = useState(false)
 
 
     return (

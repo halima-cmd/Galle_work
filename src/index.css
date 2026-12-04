@@ -138,3 +138,17 @@ code {
   width: max-content;
   animation: scroll 25s linear infinite;
 }
+/* ── Impression : seul le certificat (.print-area) est imprimé ── */
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

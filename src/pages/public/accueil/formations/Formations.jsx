@@ -1,24 +1,35 @@
-import React, { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { formationsMetier, formationsDecouverte } from "../../../../data/formations";
+import { getFormations } from "../../../../api/formations";
+import { getErrorMessage } from "../../../../api/client";
+import { useAuthStore } from "../../../../store/authStore";
+import { priceLabel } from "../../../../utils/format";
 
 export default function Formations() {
   const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((s) => Boolean(s.token));
 
-  // À remplacer par ton contexte Auth
-  const isAuthenticated = false;
+  const [activeTab, setActiveTab] = useState("DECOUVERTE");
+  const [all, setAll] = useState(null); // null = chargement
+  const [error, setError] = useState("");
 
-  const [activeTab, setActiveTab] = useState("decouverte");
+  const load = useCallback(() =>
+    getFormations()
+      .then(setAll)
+      .catch((err) => setError(getErrorMessage(err, "Impossible de charger les formations."))), []);
+  useEffect(() => { load(); }, [load]);
 
-  const formations =
-    activeTab === "metier" ? formationsMetier : formationsDecouverte;
+  const formations = (all || []).filter((f) => f.type === activeTab);
 
-  const handleDetails = (formationId, type) => {
-    if (type === "metier" && !isAuthenticated) {
-      navigate("/login");
+  const handleDetails = (f) => {
+    const target = `/formations/${f.id}`;
+    // Formations métier réservées aux utilisateurs connectés :
+    // un visiteur passe par la connexion puis revient directement sur la formation choisie.
+    if (f.type === "METIER" && !isAuthenticated) {
+      navigate("/login", { state: { from: target } });
       return;
     }
-    navigate(`/formations/${formationId}`);
+    navigate(target);
   };
 
   return (
@@ -39,52 +50,74 @@ export default function Formations() {
         {/* TABS */}
         <div className="flex mb-10">
           <div className=" rounded-xl p-1">
-            <button
-              onClick={() => setActiveTab("decouverte")}
-              className={`px-6 py-3 rounded-lg font-medium transition ${
-                activeTab === "decouverte"
-                  ? "bg-blue-600 text-white"
-                  : "text-gray-600 hover:text-blue-600"
-              }`}
-            >
-              Découvrir un sujet
-            </button>
-
-            <button
-              onClick={() => setActiveTab("metier")}
-              className={`px-6 py-3 rounded-lg font-medium transition ${
-                activeTab === "metier"
-                  ? "bg-blue-600 text-white"
-                  : "text-gray-600 hover:text-blue-600"
-              }`}
-            >
-              Apprendre un métier
-            </button>
+            {[
+              ["DECOUVERTE", "Découvrir un sujet"],
+              ["METIER", "Apprendre un métier"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                className={`px-6 py-3 rounded-lg font-medium transition ${
+                  activeTab === key
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
+
+        {error && (
+          <div className="bg-white border border-red-100 rounded-2xl p-8 text-center">
+            <p className="text-red-600 text-sm">{error}</p>
+            <button onClick={() => { setError(""); load(); }} className="mt-3 text-blue-600 text-sm font-semibold hover:underline">Réessayer</button>
+          </div>
+        )}
+
+        {!error && all === null && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" aria-busy="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="bg-white rounded-2xl border border-gray-100 h-96 animate-pulse" />
+            ))}
+          </div>
+        )}
+
+        {!error && all !== null && formations.length === 0 && (
+          <p className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-gray-500 text-sm">
+            Aucune formation dans cette catégorie pour le moment.
+          </p>
+        )}
 
         {/* GRID */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {formations.map((f) => (
             <div
               key={f.id}
-              onClick={() => handleDetails(f.id, activeTab)}
+              onClick={() => handleDetails(f)}
               className="bg-white rounded-2xl overflow-hidden border border-gray-100 cursor-pointer group hover:border-blue-500 hover:shadow-lg transition-all duration-300"
             >
               <div className="relative overflow-hidden">
-                <img
-                  src={f.image}
-                  alt={f.title}
-                  className="w-full h-52 object-cover group-hover:scale-105 transition-transform duration-500"
-                />
+                {f.imageUrl ? (
+                  <img
+                    src={f.imageUrl}
+                    alt={f.title}
+                    className="w-full h-52 object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-52 bg-gradient-to-br from-blue-600 to-[#0d2045]" />
+                )}
                 <div className="absolute inset-0 bg-black/10" />
-                <span
-                  className={`absolute top-4 left-4 px-4 py-1 rounded-full text-xs font-semibold text-white ${
-                    f.category === "Sport" ? "bg-blue-600" : "bg-purple-600"
-                  }`}
-                >
-                  {f.category}
-                </span>
+                {f.category && (
+                  <span
+                    className={`absolute top-4 left-4 px-4 py-1 rounded-full text-xs font-semibold text-white ${
+                      f.category === "Sport" ? "bg-blue-600" : "bg-purple-600"
+                    }`}
+                  >
+                    {f.category}
+                  </span>
+                )}
               </div>
 
               <div className="p-5">
@@ -96,19 +129,12 @@ export default function Formations() {
                 </p>
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-sm text-gray-500">{f.level}</span>
-                  <span className="text-sm text-gray-500">⏱ {f.duration}</span>
+                  {f.duration && <span className="text-sm text-gray-500">{f.duration}</span>}
                 </div>
                 <div className="flex items-center justify-between">
-                  <span
-                    className={`font-bold text-lg ${
-                      f.price === "Gratuit" ? "text-green-600" : "text-blue-600"
-                    }`}
-                  >
-                    {f.price}
+                  <span className={`font-bold text-lg ${f.free ? "text-green-600" : "text-blue-600"}`}>
+                    {priceLabel(f)}
                   </span>
-                  {/* <span className="text-blue-600 text-sm font-semibold">
-                    Voir →
-                  </span> */}
                 </div>
               </div>
             </div>

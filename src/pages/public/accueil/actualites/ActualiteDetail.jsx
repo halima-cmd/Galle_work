@@ -1,5 +1,5 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { actualitesData } from './Actualites'
+import { actualitesData } from '../../../../data/actualites'
 
 export default function ActualiteDetail() {
   const { id } = useParams()
