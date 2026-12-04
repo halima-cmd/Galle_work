@@ -1,4 +1,3 @@
-import React from 'react'
 import mango from "../../../assets/images/mango.jpeg";
 import afma from "../../../assets/images/afma.jpeg";
 import mini from "../../../assets/images/ils.jpeg";
@@ -23,9 +22,9 @@ export default function Partenaires() {
           <div className="flex gap-10 animate-scroll">
 
             {/* duplication pour boucle infinie */}
-            {[...partenaires, ...partenaires, ...partenaires].map(p => (
+            {[...partenaires, ...partenaires, ...partenaires].map((p, i) => (
               <div
-                key={p.id + Math.random()}
+                key={`${i}-${p.id}`}
                 className="flex items-center justify-center min-w-[120px] h-20 bg-white rounded-xl border border-gray-100 px-6"
               >
                 <img

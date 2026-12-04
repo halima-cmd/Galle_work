@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { allFormations } from "../../../../data/formations";
+import { getFormation } from "../../../../api/formations";
+import { getErrorMessage } from "../../../../api/client";
+import { formatShortDateTime, priceLabel } from "../../../../utils/format";
+import FormationAccessButton from "../../../../components/formation/FormationAccessButton";
 
 /* ---------------- STAR RATING ---------------- */
 function Stars({ count }) {
@@ -19,8 +22,9 @@ function Stars({ count }) {
 }
 
 /* ---------------- PROGRAM ITEM ---------------- */
-function ProgramItem({ item, defaultOpen = false }) {
+function ProgramItem({ module, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
+  const count = module.lessons?.length || 0;
 
   return (
     <div className="border border-gray-200 rounded-xl overflow-hidden">
@@ -29,50 +33,26 @@ function ProgramItem({ item, defaultOpen = false }) {
         className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors text-left"
       >
         <div>
-          <p className="font-semibold text-gray-900 text-sm">{item.title}</p>
+          <p className="font-semibold text-gray-900 text-sm">{module.title}</p>
           <p className="text-xs text-gray-500 mt-0.5">
-            {item.duration} · {item.items?.length || 0} leçons
+            {module.duration ? `${module.duration} · ` : ""}{count} leçon{count > 1 ? "s" : ""}
+            {module.sessionStartsAt && <span className="text-blue-600"> · séance en visio le {formatShortDateTime(module.sessionStartsAt)}</span>}
           </p>
         </div>
         <span className="text-gray-400 text-lg">{open ? "▲" : "▼"}</span>
       </button>
 
-      {open && item.items?.length > 0 && (
+      {open && count > 0 && (
         <div className="border-t border-gray-100 px-4 py-3 bg-gray-50">
-          {item.items.map((lesson, i) => (
+          {module.lessons.map((lesson) => (
             <div
-              key={i}
+              key={lesson.id}
               className="flex items-center gap-3 py-2 border-b border-gray-100 last:border-0"
             >
-              <span className="text-green-500 text-sm">✓</span>
-              <span className="text-sm text-gray-700">{lesson}</span>
+              <span className="text-sm text-gray-700 flex-1">{lesson.title}</span>
+              {lesson.duration && <span className="text-xs text-gray-400">{lesson.duration}</span>}
             </div>
           ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ---------------- FAQ ITEM (optionnel si utilisé plus tard) ---------------- */
-function FaqItem({ item }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors text-left"
-      >
-        <span className="font-medium text-gray-900 text-sm">{item.q}</span>
-        <span className="text-gray-400 ml-4 flex-shrink-0">
-          {open ? "▲" : "▼"}
-        </span>
-      </button>
-
-      {open && (
-        <div className="border-t border-gray-100 px-4 py-3 bg-gray-50">
-          <p className="text-sm text-gray-600 leading-relaxed">{item.a}</p>
         </div>
       )}
     </div>
@@ -83,18 +63,29 @@ function FaqItem({ item }) {
 export default function FormationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const validId = Boolean(id) && /^\d+$/.test(id);
 
-  if (!id || isNaN(Number(id))) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-600">ID invalide.</p>
-      </div>
-    );
-  }
+  // Résultat du chargement pour un id donné : { id, status: ok | notfound | error, formation, error }
+  const [result, setResult] = useState(null);
+  const current = result?.id === id ? result : null;
+  const status = current?.status || "loading";
+  const formation = current?.formation;
+  const error = current?.error;
 
-  const formation = allFormations.find((f) => f.id === Number(id));
+  useEffect(() => {
+    if (!validId) return;
+    let cancelled = false;
+    getFormation(id)
+      .then((f) => { if (!cancelled) setResult({ id, status: "ok", formation: f }); })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 404) setResult({ id, status: "notfound" });
+        else setResult({ id, status: "error", error: getErrorMessage(err, "Impossible de charger la formation.") });
+      });
+    return () => { cancelled = true; };
+  }, [id, validId]);
 
-  if (!formation) {
+  if (!validId || status === "notfound") {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
         <p className="text-2xl font-bold text-gray-700">
@@ -110,13 +101,30 @@ export default function FormationDetail() {
     );
   }
 
+  if (status === "error") {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-red-600">{error}</p>
+        <button onClick={() => window.location.reload()} className="text-blue-600 hover:underline">Réessayer</button>
+      </div>
+    );
+  }
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-white">
 
       {/* HERO */}
       <div
-        className="relative h-64 md:h-80 bg-cover bg-center"
-        style={{ backgroundImage: `url('${formation.image}')` }}
+        className="relative h-64 md:h-80 bg-cover bg-center bg-[#0d2045]"
+        style={formation.imageUrl ? { backgroundImage: `url('${formation.imageUrl}')` } : undefined}
       >
         <div className="absolute inset-0 bg-black/55" />
         <div className="relative max-w-7xl w-[90vw] mx-auto px-6 h-full flex flex-col justify-end pb-8">
@@ -128,9 +136,11 @@ export default function FormationDetail() {
             ← Retour aux formations
           </button>
 
-          <span className="px-4 py-1 rounded-full text-xs font-semibold text-white bg-blue-600 w-fit mb-3">
-            {formation.category}
-          </span>
+          {formation.category && (
+            <span className="px-4 py-1 rounded-full text-xs font-semibold text-white bg-blue-600 w-fit mb-3">
+              {formation.category}
+            </span>
+          )}
 
           <h1 className="text-3xl font-bold text-white">
             {formation.title}
@@ -153,7 +163,7 @@ export default function FormationDetail() {
           </section>
 
           {/* OBJECTIVES */}
-          <section className="mb-10">
+          {formation.objectives.length > 0 && <section className="mb-10">
             <h2 className="text-2xl font-bold mb-4 text-gray-900">Objectifs</h2>
             <div className="space-y-2">
               {formation.objectives.map((obj, i) => (
@@ -162,16 +172,16 @@ export default function FormationDetail() {
                 </div>
               ))}
             </div>
-          </section>
+          </section>}
 
           {/* PROGRAM */}
           <section className="mb-10">
             <h2 className="text-2xl font-bold mb-4 text-gray-900">Programme</h2>
             <div className="space-y-3">
-              {formation.program.map((item, i) => (
+              {formation.modules.map((module, i) => (
                 <ProgramItem
-                  key={item.id}
-                  item={item}
+                  key={i}
+                  module={module}
                   defaultOpen={i === 0}
                 />
               ))}
@@ -179,14 +189,24 @@ export default function FormationDetail() {
           </section>
 
           {/* TRAINER */}
-          <section className="mb-10">
-            <h2 className="text-2xl font-bold mb-4 text-gray-900">Formateur</h2>
-            <p className="font-bold">{formation.trainer.name}</p>
-            <p className="text-gray-600">{formation.trainer.role}</p>
-          </section>
+          {formation.trainer && (
+            <section className="mb-10">
+              <h2 className="text-2xl font-bold mb-4 text-gray-900">Formateur</h2>
+              <div className="flex gap-4 items-start">
+                {formation.trainer.avatarUrl && (
+                  <img src={formation.trainer.avatarUrl} alt="" className="w-16 h-16 rounded-full object-cover flex-shrink-0" />
+                )}
+                <div>
+                  <p className="font-bold">{formation.trainer.name}</p>
+                  {formation.trainer.role && <p className="text-gray-600">{formation.trainer.role}</p>}
+                  {formation.trainer.bio && <p className="text-gray-600 text-sm mt-2 whitespace-pre-line">{formation.trainer.bio}</p>}
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* TESTIMONIALS */}
-          <section>
+          {formation.testimonials.length > 0 && <section>
             <h2 className="text-2xl font-bold mb-4 text-gray-900">Témoignages</h2>
             <div className="space-y-4">
               {formation.testimonials.map((t, i) => (
@@ -197,7 +217,7 @@ export default function FormationDetail() {
                 </div>
               ))}
             </div>
-          </section>
+          </section>}
         </div>
 
         {/* RIGHT COLUMN */}
@@ -207,11 +227,11 @@ export default function FormationDetail() {
             {/* PRICE CARD */}
             <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-lg">
               <p className={`text-3xl font-bold text-center mb-1 ${
-                formation.price === "Gratuit"
+                formation.free
                   ? "text-green-500"
                   : "text-blue-600"
               }`}>
-                {formation.price}
+                {priceLabel(formation)}
               </p>
 
               <p className="text-center text-xs text-gray-500 mb-5">
@@ -227,15 +247,12 @@ export default function FormationDetail() {
                 ))}
               </div> */}
 
-              <button
-                onClick={() => navigate(`/learn/${formation.id}`)}
-                className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 rounded-xl"
-              >
-                Commencer la formation
-              </button>
+              <FormationAccessButton formation={formation} />
 
-              <p className="text-center text-xs text-gray-400 mt-2">
-                Prochaine session : {formation.nextSession}
+              <p className="text-center text-xs text-gray-400 mt-3">
+                {formation.lessonsCount} leçon{formation.lessonsCount > 1 ? "s" : ""}
+                {formation.duration ? ` · ${formation.duration}` : ""}
+                {formation.level ? ` · ${formation.level}` : ""}
               </p>
             </div>
 

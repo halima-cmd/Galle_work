@@ -9,22 +9,18 @@ const stats = [
 
 const valeurs = [
   {
-    icon: '🎯',
     title: 'Excellence',
     desc: 'Nous sélectionnons rigoureusement nos formateurs pour garantir un contenu de qualité internationale adapté au contexte africain.',
   },
   {
-    icon: '🌍',
     title: 'Accessibilité',
     desc: 'Nous croyons que chaque professionnel du sport en Afrique mérite un accès à une formation de qualité, quel que soit son niveau ou sa localisation.',
   },
   {
-    icon: '🤝',
     title: 'Communauté',
     desc: 'Au-delà des formations, nous construisons un réseau de professionnels du sport africain soudé et solidaire.',
   },
   {
-    icon: '💡',
     title: 'Innovation',
     desc: 'Nous intégrons les dernières tendances du sport digital et de l\'eSport dans nos programmes pour préparer les talents de demain.',
   },
@@ -61,14 +57,15 @@ const equipe = [
 //   'CAF', 'COSAFA', 'Sport Africa', 'FIFA Foundation', 'Orange Afrique', 'MTN Sports'
 // ]
 
-const etapes = [
-  { year: '2020', title: 'Création de GalléWork Sport', desc: 'Lancement de la plateforme avec 5 formations pilotes au Sénégal.' },
-  { year: '2021', title: 'Expansion régionale', desc: 'Ouverture aux marchés ivoirien, malien et guinéen. 500 premiers apprenants.' },
-  { year: '2022', title: 'Lancement eSport', desc: 'Création du département eSport et premiers partenariats avec des équipes professionnelles.' },
-  { year: '2023', title: 'Certification internationale', desc: 'Obtention de la reconnaissance par la Confédération Africaine de Football.' },
-  { year: '2024', title: '5 000 apprenants', desc: 'Franchissement du cap des 5 000 apprenants formés dans 15 pays africains.' },
-  { year: '2026', title: 'Aujourd\'hui', desc: 'Leader de la formation sportive en ligne en Afrique francophone.' },
-]
+// Données de la frise "Notre histoire" (section commentée plus bas) — à réactiver avec elle.
+// const etapes = [
+//   { year: '2020', title: 'Création de GalléWork Sport', desc: 'Lancement de la plateforme avec 5 formations pilotes au Sénégal.' },
+//   { year: '2021', title: 'Expansion régionale', desc: 'Ouverture aux marchés ivoirien, malien et guinéen. 500 premiers apprenants.' },
+//   { year: '2022', title: 'Lancement eSport', desc: 'Création du département eSport et premiers partenariats avec des équipes professionnelles.' },
+//   { year: '2023', title: 'Certification internationale', desc: 'Obtention de la reconnaissance par la Confédération Africaine de Football.' },
+//   { year: '2024', title: '5 000 apprenants', desc: 'Franchissement du cap des 5 000 apprenants formés dans 15 pays africains.' },
+//   { year: '2026', title: 'Aujourd\'hui', desc: 'Leader de la formation sportive en ligne en Afrique francophone.' },
+// ]
 
 export default function APropos() {
   return (
@@ -162,7 +159,6 @@ export default function APropos() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {valeurs.map(v => (
               <div key={v.title} className="bg-white rounded-2xl p-6 border border-gray-100 hover:shadow-md transition-shadow">
-                {/* <span className="text-3xl mb-4 block">{v.icon}</span> */}
                 <h3 className="font-bold text-gray-900 mb-2">{v.title}</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">{v.desc}</p>
               </div>

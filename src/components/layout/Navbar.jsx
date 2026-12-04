@@ -109,6 +109,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
+import { homeFor, roleBadge, spaceLabel } from '../../config/roles'
 import logo from '../../assets/images/logoG.svg'
 
 const navLinks = [
@@ -136,8 +137,9 @@ export default function Navbar() {
     navigate('/')
   }
 
-  const dashboardPath = role === 'ROLE_ADMIN' ? '/admin' : '/apprenant'
-  const initiale      = user?.nom?.charAt(0)?.toUpperCase() || '?'
+  const dashboardPath = homeFor(role)
+  const badge         = roleBadge(role)
+  const initiale      = user?.prenom?.charAt(0)?.toUpperCase() || '?'
 
   return (
     <header className="bg-white border-b border-gray-100 shadow-sm sticky top-0 z-50">
@@ -171,7 +173,7 @@ export default function Navbar() {
               className={`font-medium transition-all duration-200 relative py-1 text-sm
                 ${isActive(dashboardPath) ? 'text-blue-600' : 'text-gray-700 hover:text-blue-600'}`}
             >
-              {role === 'ROLE_ADMIN' ? '⚙️ Back-office' : ' Mon espace'}
+              {spaceLabel(role)}
               {isActive(dashboardPath) && (
                 <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
               )}
@@ -197,7 +199,7 @@ export default function Navbar() {
                   {initiale}
                 </div>
                 <span className="text-sm font-medium text-gray-800 max-w-[100px] truncate">
-                  {user?.nom?.split(' ')[0]}
+                  {user?.prenom}
                 </span>
                 <span className={`text-gray-400 text-xs transition-transform duration-200 ${dropOpen ? 'rotate-180' : ''}`}>
                   ▼
@@ -213,14 +215,10 @@ export default function Navbar() {
                   <div className="absolute right-0 top-12 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 z-20 overflow-hidden">
                     {/* Header dropdown */}
                     <div className="px-4 py-3 bg-gray-50 border-b border-gray-100">
-                      <p className="font-semibold text-gray-900 text-sm truncate">{user?.nom}</p>
+                      <p className="font-semibold text-gray-900 text-sm truncate">{user?.nomComplet}</p>
                       <p className="text-xs text-gray-400 truncate">{user?.email}</p>
-                      <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full font-medium ${
-                        role === 'ROLE_ADMIN'
-                          ? 'bg-red-100 text-red-600'
-                          : 'bg-blue-100 text-blue-600'
-                      }`}>
-                        {role === 'ROLE_ADMIN' ? '🔑 Administrateur' : '👤 Apprenant'}
+                      <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full font-medium ${badge.cls}`}>
+                        {badge.label}
                       </span>
                     </div>
 
@@ -231,8 +229,7 @@ export default function Navbar() {
                         onClick={() => setDropOpen(false)}
                         className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                       >
-                        <span>🏠</span>
-                        {role === 'ROLE_ADMIN' ? 'Back-office' : 'Mon tableau de bord'}
+                        {role === 'ROLE_ADMIN' ? 'Back-office' : role === 'ROLE_PROFESSEUR' ? 'Espace professeur' : 'Mon tableau de bord'}
                       </Link>
 
                       {role === 'ROLE_USER' && (
@@ -242,14 +239,14 @@ export default function Navbar() {
                             onClick={() => setDropOpen(false)}
                             className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                           >
-                            <span>👤</span> Mon profil
+                            Mon profil
                           </Link>
                           <Link
                             to="/apprenant/certificats"
                             onClick={() => setDropOpen(false)}
                             className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                           >
-                            <span>🏆</span> Mes certificats
+                            Mes certificats
                           </Link>
                         </>
                       )}
@@ -259,7 +256,7 @@ export default function Navbar() {
                         onClick={() => setDropOpen(false)}
                         className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                       >
-                        <span>📚</span> Catalogue formations
+                        Catalogue formations
                       </Link>
                     </div>
 
@@ -269,7 +266,7 @@ export default function Navbar() {
                         onClick={handleLogout}
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors"
                       >
-                        <span>🚪</span> Déconnexion
+                        Déconnexion
                       </button>
                     </div>
                   </div>
@@ -315,7 +312,7 @@ export default function Navbar() {
                 {initiale}
               </div>
               <div className="min-w-0">
-                <p className="font-semibold text-gray-900 text-sm truncate">{user?.nom}</p>
+                <p className="font-semibold text-gray-900 text-sm truncate">{user?.nomComplet}</p>
                 <p className="text-xs text-gray-400 truncate">{user?.email}</p>
               </div>
             </div>
@@ -341,7 +338,7 @@ export default function Navbar() {
               className={`font-medium py-3 px-3 rounded-xl transition-colors text-sm
                 ${isActive(dashboardPath) ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50'}`}
             >
-              {role === 'ROLE_ADMIN' ? '⚙️ Back-office' : '📚 Mon espace'}
+              {spaceLabel(role)}
             </Link>
           )}
 
@@ -352,7 +349,7 @@ export default function Navbar() {
                 onClick={handleLogout}
                 className="w-full bg-red-50 text-red-500 font-medium py-3 rounded-full text-sm border border-red-100"
               >
-                🚪 Déconnexion
+                Déconnexion
               </button>
             ) : (
               <div className="flex gap-3">
