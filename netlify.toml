@@ -1,0 +1,31 @@
+# Déploiement Netlify (https://gallework-sports.com)
+# VITE_API_URL (URL du back sur Render) se règle dans Netlify :
+# Site configuration > Environment variables. Sans elle, le build échoue volontairement (cf. vite.config.js).
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Application React (react-router) : toutes les adresses servent index.html,
+# sinon un lien direct ou un rechargement de /formations/3 donne une page 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Fichiers de build nommés avec une empreinte : mis en cache longtemps
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
