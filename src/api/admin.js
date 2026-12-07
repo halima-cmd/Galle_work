@@ -5,7 +5,16 @@ import api from './client'
 /** { utilisateurs, demandesEnAttente, paiementsValides, chiffreAffaires, devise, formationsSuivies, certificats } */
 export const getAdminStats = () => api.get('/api/admin/stats').then(r => r.data)
 
+/** [{ id, nomComplet, email, telephone, role, createdAt, google, formationsSuivies, paiementsValides, mustChangePassword, revokedAt }] */
 export const getAdminUsers = () => api.get('/api/admin/users').then(r => r.data)
+
+/** role : 'ROLE_USER' (apprenant) ou 'ROLE_PROFESSEUR'. → { user, temporaryPassword } (mot de passe montré une seule fois). */
+export const createUser = ({ prenom, nom, email, telephone, role }) =>
+  api.post('/api/admin/users', { prenom, nom, email, telephone, role }).then(r => r.data)
+
+/** revoked : true = révoque l'accès (déconnexion immédiate), false = le rétablit. */
+export const setUserAccess = (userId, revoked) =>
+  api.patch(`/api/admin/users/${userId}/access`, { revoked }).then(r => r.data)
 
 /** status : PENDING (défaut), PAID, FAILED, CANCELLED */
 export const getAdminPayments = (status = 'PENDING') =>
