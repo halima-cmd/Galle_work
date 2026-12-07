@@ -21,6 +21,16 @@ export default function Formations() {
 
   const formations = (all || []).filter((f) => f.type === activeTab);
 
+  // Les cartes occupent toute la largeur quel que soit leur nombre (4 par ligne au maximum) :
+  // avec 2 ou 3 formations, pas de colonne vide à droite. Classes écrites en entier pour Tailwind.
+  const gridCols = {
+    1: "grid-cols-1 max-w-xl",
+    2: "grid-cols-1 sm:grid-cols-2",
+    3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+  }[formations.length] || "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
+  // Cartes plus larges (1 ou 2 formations) : image un peu plus haute pour garder les proportions.
+  const imgH = formations.length <= 2 ? "h-52 lg:h-64" : "h-52";
+
   const handleDetails = (f) => {
     const target = `/formations/${f.id}`;
     // Formations métier réservées aux utilisateurs connectés :
@@ -91,7 +101,7 @@ export default function Formations() {
         )}
 
         {/* GRID */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className={`grid ${gridCols} gap-6`}>
           {formations.map((f) => (
             <div
               key={f.id}
@@ -103,10 +113,10 @@ export default function Formations() {
                   <img
                     src={f.imageUrl}
                     alt={f.title}
-                    className="w-full h-52 object-cover group-hover:scale-105 transition-transform duration-500"
+                    className={`w-full ${imgH} object-cover group-hover:scale-105 transition-transform duration-500`}
                   />
                 ) : (
-                  <div className="w-full h-52 bg-gradient-to-br from-blue-600 to-[#0d2045]" />
+                  <div className={`w-full ${imgH} bg-gradient-to-br from-blue-600 to-[#0d2045]`} />
                 )}
                 <div className="absolute inset-0 bg-black/10" />
                 {f.category && (
